@@ -6,6 +6,14 @@ A Ruby on Rails web application for SCU students to create and join study groups
 
 ---
 
+## Deployment
+
+Live application: http://3.144.136.53:3000
+
+GitHub Repository: https://github.com/Ethan-SCU/Kamins-Observatory
+
+---
+
 ## Features
 
 - **User Accounts** — Sign up, log in, log out with session persistence (`has_secure_password`)
@@ -69,11 +77,7 @@ Then open http://localhost:3000.
 - **has_secure_password** for authentication
 - **Hotwire / Turbo** for minimal JS
 
----
 
-## Deployment
-
-Live application: http://3.144.136.53:3000
 
 ---
 

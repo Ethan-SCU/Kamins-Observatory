@@ -1,0 +1,54 @@
+<%= form_with model: group, local: true, multipart: true do |f| %>
+  <% if group.errors.any? %>
+    <div class="alert alert-danger">
+      <ul class="mb-0">
+        <% group.errors.full_messages.each do |msg| %>
+          <li><%= msg %></li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+
+  <div class="mb-3">
+    <%= f.label :name, class: "form-label" %>
+    <%= f.text_field :name, class: "form-control", placeholder: "e.g. CSEN 164 Midterm Prep" %>
+  </div>
+
+  <div class="mb-3">
+    <%= f.label :course_id, "Course", class: "form-label" %>
+    <%= f.select :course_id,
+          options_from_collection_for_select(courses, :id, :display, group.course_id),
+          { include_blank: "Select a course..." },
+          class: "form-select" %>
+  </div>
+
+  <div class="mb-3">
+    <%= f.label :description, class: "form-label" %>
+    <%= f.text_area :description, class: "form-control", rows: 3, placeholder: "What will this group study?" %>
+  </div>
+
+  <div class="mb-3">
+    <%= f.label :capacity, "Max Members (leave blank for unlimited)", class: "form-label" %>
+    <%= f.number_field :capacity, class: "form-control", min: 1, placeholder: "e.g. 10" %>
+  </div>
+
+  <div class="mb-3">
+    <%= f.label :image, "Group Image (optional)", class: "form-label" %>
+    <%= f.file_field :image, class: "form-control", accept: "image/*" %>
+    <% if group.image.attached? %>
+      <div class="mt-2">
+        <%= image_tag group.image, class: "img-thumbnail", style: "max-height:120px;" %>
+        <small class="text-muted ms-2">Current image</small>
+      </div>
+    <% end %>
+  </div>
+
+  <div class="d-flex gap-2">
+    <%= f.submit group.new_record? ? "Create Group" : "Save Changes", class: "btn btn-primary" %>
+    <% if group.new_record? %>
+      <%= link_to "Cancel", study_groups_path, class: "btn btn-outline-secondary" %>
+    <% else %>
+      <%= link_to "Cancel", study_group_path(group), class: "btn btn-outline-secondary" %>
+    <% end %>
+  </div>
+<% end %>

@@ -1,0 +1,19 @@
+<%= form_with model: [@group, quiz], local: true do |f| %>
+  <% if quiz.errors.any? %>
+    <div class="alert alert-danger">
+      <ul class="mb-0">
+        <% quiz.errors.full_messages.each do |msg| %><li><%= msg %></li><% end %>
+      </ul>
+    </div>
+  <% end %>
+
+  <div class="mb-3">
+    <%= f.label :title, class: "form-label" %>
+    <%= f.text_field :title, class: "form-control", placeholder: "e.g. Chapter 5 Quiz" %>
+  </div>
+
+  <div class="d-flex gap-2">
+    <%= f.submit quiz.new_record? ? "Create Quiz" : "Save", class: "btn btn-primary" %>
+    <%= link_to "Cancel", study_group_path(@group), class: "btn btn-outline-secondary" %>
+  </div>
+<% end %>

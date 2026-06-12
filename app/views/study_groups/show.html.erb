@@ -1,0 +1,264 @@
+<%# ── Header ─────────────────────────────────────────────────────────── %>
+<div class="row align-items-start mb-4">
+  <div class="col-md-8">
+    <div class="d-flex align-items-center gap-3 mb-2">
+      <% if @group.image.attached? %>
+        <%= image_tag @group.image, class: "rounded", style: "width:64px;height:64px;object-fit:cover;" %>
+      <% end %>
+      <div>
+        <h2 class="mb-0"><%= @group.name %></h2>
+        <span class="badge bg-primary"><%= @group.course.display %></span>
+        <small class="text-muted ms-2">Created by <%= @group.owner.name %></small>
+      </div>
+    </div>
+    <% if @group.description.present? %>
+      <p class="text-muted"><%= @group.description %></p>
+    <% end %>
+  </div>
+
+  <div class="col-md-4 text-md-end">
+    <% if logged_in? %>
+      <% if @group.owner == current_user || current_user&.admin? %>
+        <%= link_to "Edit Group", edit_study_group_path(@group), class: "btn btn-outline-secondary btn-sm me-1" %>
+        <%= button_to "Delete", study_group_path(@group), method: :delete,
+              data: { turbo_confirm: "Delete this group?" },
+              class: "btn btn-outline-danger btn-sm" %>
+      <% elsif @group.member?(current_user) %>
+        <%= button_to "Leave Group", leave_study_group_path(@group), method: :delete,
+              data: { turbo_confirm: "Leave this group?" },
+              class: "btn btn-outline-warning btn-sm" %>
+      <% else %>
+        <%= button_to @group.full? ? "Group Full" : "Join Group",
+              join_study_group_path(@group), method: :post,
+              disabled: @group.full?,
+              class: "btn btn-success btn-sm" %>
+      <% end %>
+    <% end %>
+    <div class="mt-2 text-muted small">
+      <i class="bi bi-people"></i>
+      <%= @members.count %><% if @group.capacity.present? %> / <%= @group.capacity %><% end %> members
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <%# ── Left column: Discussion Board ──────────────────────────────── %>
+  <div class="col-lg-8">
+    <div class="card shadow-sm">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="mb-0"><i class="bi bi-chat-dots me-2"></i>Discussion Board</h5>
+      </div>
+
+      <%# Message list %>
+      <div class="card-body" style="max-height:420px;overflow-y:auto;" id="message-list">
+        <% if @messages.any? %>
+          <% @messages.each do |msg| %>
+            <div class="d-flex mb-3">
+              <div class="flex-grow-1">
+                <div class="d-flex justify-content-between align-items-baseline">
+                  <strong><%= msg.user.name %></strong>
+                  <small class="text-muted"><%= msg.created_at.strftime("%b %d, %H:%M") %></small>
+                </div>
+                <div style="font-family:<%= msg.font %>;color:<%= msg.color %>;">
+                  <%= msg.content %>
+                </div>
+                <% if msg.files.attached? %>
+                  <div class="mt-1 d-flex flex-wrap gap-1">
+                    <% msg.files.each do |file| %>
+                      <% if file.content_type.start_with?("image/") %>
+                        <a href="<%= rails_blob_path(file, disposition: "inline") %>" target="_blank">
+                          <%= image_tag file, style: "max-height:80px;max-width:120px;border-radius:4px;" %>
+                        </a>
+                      <% else %>
+                        <a href="<%= rails_blob_path(file, disposition: "attachment") %>" class="btn btn-sm btn-outline-secondary">
+                          <i class="bi bi-file-earmark-pdf"></i> <%= file.filename %>
+                        </a>
+                      <% end %>
+                    <% end %>
+                  </div>
+                <% end %>
+              </div>
+              <% if logged_in? && (msg.user == current_user || current_user.admin?) %>
+                <div class="ms-2">
+                  <%= button_to study_group_message_path(@group, msg), method: :delete,
+                        data: { turbo_confirm: "Delete this message?" },
+                        class: "btn btn-sm btn-link text-danger p-0" do %>
+                    <i class="bi bi-trash"></i>
+                  <% end %>
+                </div>
+              <% end %>
+            </div>
+          <% end %>
+        <% else %>
+          <p class="text-muted text-center py-3">No messages yet. Be the first to post!</p>
+        <% end %>
+      </div>
+
+      <%# Compose form – only for members %>
+      <% if logged_in? && (@group.member?(current_user) || @group.owner == current_user) %>
+        <div class="card-footer">
+          <%= form_with model: [@group, @message], local: false,
+                html: { multipart: true, id: "message-form" } do |f| %>
+            <%# Toolbar row %>
+            <div class="d-flex align-items-center gap-2 mb-2 flex-wrap">
+              <%# Color picker %>
+              <div class="d-flex align-items-center gap-1">
+                <%= f.label :color, "Color:", class: "form-label mb-0 small" %>
+                <%= f.color_field :color, value: "#000000", class: "form-control form-control-color p-1",
+                      style: "width:36px;height:30px;", id: "msg-color" %>
+              </div>
+
+              <%# Font picker %>
+              <div class="d-flex align-items-center gap-1">
+                <%= f.label :font, "Font:", class: "form-label mb-0 small" %>
+                <%= f.select :font, options_for_select(Message::FONTS, "inherit"),
+                      {}, class: "form-select form-select-sm", style: "width:auto;", id: "msg-font" %>
+              </div>
+
+              <%# Emoji button %>
+              <div class="position-relative">
+                <button type="button" class="btn btn-sm btn-outline-secondary" id="emoji-btn"
+                        onclick="document.getElementById('emoji-panel').classList.toggle('d-none')">
+                  😊 Emoji
+                </button>
+                <div id="emoji-panel" class="d-none position-absolute bg-white border rounded shadow p-2"
+                     style="z-index:100;width:260px;max-height:180px;overflow-y:auto;bottom:110%;left:0;">
+                  <% COMMON_EMOJIS.each do |emoji| %>
+                    <button type="button" class="btn btn-sm p-1 emoji-pick" data-emoji="<%= emoji %>"
+                            style="font-size:1.2rem;" title="<%= emoji %>">
+                      <%= emoji %>
+                    </button>
+                  <% end %>
+                </div>
+              </div>
+
+              <%# File attachment %>
+              <%= f.file_field :files, multiple: true, class: "form-control form-control-sm",
+                    style: "width:auto;", accept: "image/*,.pdf" %>
+            </div>
+
+            <%# Message text area with live preview style %>
+            <%= f.text_area :content, rows: 2, class: "form-control mb-2",
+                  placeholder: "Write a message…", id: "msg-content" %>
+
+            <%= f.submit "Send", class: "btn btn-primary btn-sm" %>
+          <% end %>
+        </div>
+      <% elsif logged_in? %>
+        <div class="card-footer text-muted small">Join this group to participate in the discussion.</div>
+      <% end %>
+    </div>
+  </div>
+
+  <%# ── Right column: Members + Quizzes ───────────────────────────── %>
+  <div class="col-lg-4">
+    <%# Members card %>
+    <div class="card shadow-sm mb-3">
+      <div class="card-header"><h6 class="mb-0"><i class="bi bi-people me-1"></i>Members</h6></div>
+      <ul class="list-group list-group-flush">
+        <% @members.each do |member| %>
+          <li class="list-group-item d-flex justify-content-between align-items-center py-2">
+            <%= member.name %>
+            <% if member == @group.owner %>
+              <span class="badge bg-warning text-dark">Owner</span>
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+    </div>
+
+    <%# Quizzes card %>
+    <div class="card shadow-sm mb-3">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <h6 class="mb-0"><i class="bi bi-patch-question me-1"></i>Quizzes</h6>
+        <% if logged_in? && (@group.member?(current_user) || @group.owner == current_user) %>
+          <%= link_to "New Quiz", new_study_group_quiz_path(@group), class: "btn btn-sm btn-outline-primary" %>
+        <% end %>
+      </div>
+      <div class="card-body p-2">
+        <% if @quizzes.any? %>
+          <% @quizzes.each do |quiz| %>
+            <div class="d-flex justify-content-between align-items-center py-1 border-bottom">
+              <div>
+                <%= link_to quiz.title, study_group_quiz_path(@group, quiz), class: "fw-semibold text-decoration-none" %>
+                <br>
+                <small class="text-muted">by <%= quiz.user.name %></small>
+              </div>
+              <div class="d-flex gap-1">
+                <% if quiz.published? %>
+                  <%= link_to "Take", take_study_group_quiz_path(@group, quiz), class: "btn btn-sm btn-success" %>
+                <% else %>
+                  <span class="badge bg-secondary">Draft</span>
+                <% end %>
+              </div>
+            </div>
+          <% end %>
+        <% else %>
+          <p class="text-muted small mb-0 p-2">No quizzes yet.</p>
+        <% end %>
+      </div>
+    </div>
+
+    <%# Pool card %>
+    <% if logged_in? && (@group.member?(current_user) || @group.owner == current_user) %>
+      <div class="card shadow-sm">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <h6 class="mb-0"><i class="bi bi-collection me-1"></i>Question Pool</h6>
+          <%= link_to "View Pool", study_group_pool_path(@group), class: "btn btn-sm btn-outline-secondary" %>
+        </div>
+        <div class="card-body py-2 px-3">
+          <small class="text-muted"><%= @pool_count %> question<%= @pool_count == 1 ? "" : "s" %> in pool</small>
+          <% if @pool_count > 0 %>
+            <br>
+            <%= link_to "Take Pool Quiz", study_group_take_pool_path(@group), class: "btn btn-sm btn-outline-info mt-1" %>
+          <% end %>
+        </div>
+      </div>
+    <% end %>
+  </div>
+</div>
+
+<%# ── Emoji + font/color JS ──────────────────────────────────────── %>
+<script>
+  // Sync visible color/font pickers to hidden fields + update textarea preview
+  document.addEventListener("DOMContentLoaded", function() {
+    const colorPicker = document.getElementById("msg-color");
+    const fontSelect  = document.getElementById("msg-font");
+    const textarea    = document.getElementById("msg-content");
+
+    function updatePreview() {
+      if (!textarea) return;
+      textarea.style.color      = colorPicker ? colorPicker.value : "#000000";
+      textarea.style.fontFamily = fontSelect  ? fontSelect.value  : "inherit";
+    }
+
+    if (colorPicker) colorPicker.addEventListener("input", updatePreview);
+    if (fontSelect)  fontSelect.addEventListener("change", updatePreview);
+
+    // Emoji insert
+    document.querySelectorAll(".emoji-pick").forEach(function(btn) {
+      btn.addEventListener("click", function() {
+        if (!textarea) return;
+        const pos   = textarea.selectionStart;
+        const val   = textarea.value;
+        textarea.value = val.slice(0, pos) + btn.dataset.emoji + val.slice(pos);
+        textarea.selectionStart = textarea.selectionEnd = pos + btn.dataset.emoji.length;
+        textarea.focus();
+        document.getElementById("emoji-panel").classList.add("d-none");
+      });
+    });
+
+    // Close emoji panel on outside click
+    document.addEventListener("click", function(e) {
+      const panel = document.getElementById("emoji-panel");
+      const btn   = document.getElementById("emoji-btn");
+      if (panel && btn && !panel.contains(e.target) && e.target !== btn) {
+        panel.classList.add("d-none");
+      }
+    });
+
+    // Scroll messages to bottom
+    const list = document.getElementById("message-list");
+    if (list) list.scrollTop = list.scrollHeight;
+  });
+</script>

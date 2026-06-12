@@ -1,0 +1,65 @@
+<div class="d-flex justify-content-between align-items-start mb-4">
+  <div>
+    <h2><%= @quiz.title %></h2>
+    <small class="text-muted">
+      Created by <%= @quiz.user.name %> &middot;
+      <% if @quiz.published? %>
+        <span class="badge bg-success">Published</span>
+      <% else %>
+        <span class="badge bg-secondary">Draft</span>
+      <% end %>
+    </small>
+  </div>
+  <div class="d-flex gap-2">
+    <% if @quiz.user == current_user || current_user&.admin? %>
+      <%= link_to "Edit Title", edit_study_group_quiz_path(@group, @quiz), class: "btn btn-sm btn-outline-secondary" %>
+      <%= button_to @quiz.published? ? "Unpublish" : "Publish",
+            publish_study_group_quiz_path(@group, @quiz), method: :patch,
+            class: "btn btn-sm btn-outline-#{@quiz.published? ? 'warning' : 'success'}" %>
+      <%= button_to "Delete Quiz", study_group_quiz_path(@group, @quiz), method: :delete,
+            data: { turbo_confirm: "Delete this quiz?" },
+            class: "btn btn-sm btn-outline-danger" %>
+    <% end %>
+    <% if @quiz.published? %>
+      <%= link_to "Take Quiz", take_study_group_quiz_path(@group, @quiz), class: "btn btn-sm btn-primary" %>
+    <% end %>
+  </div>
+</div>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h5>Questions (<%= @questions.count %>)</h5>
+  <% if @quiz.user == current_user || current_user&.admin? %>
+    <%= link_to "Add Question", new_study_group_quiz_question_path(@group, @quiz), class: "btn btn-sm btn-outline-primary" %>
+  <% end %>
+</div>
+
+<% if @questions.any? %>
+  <% @questions.each_with_index do |q, i| %>
+    <div class="card mb-3">
+      <div class="card-body">
+        <div class="d-flex justify-content-between">
+          <h6><%= i + 1 %>. <%= q.content %></h6>
+          <% if q.user == current_user || current_user&.admin? %>
+            <div class="d-flex gap-1">
+              <%= link_to "Edit", edit_study_group_quiz_question_path(@group, @quiz, q), class: "btn btn-sm btn-outline-secondary" %>
+              <%= button_to "Remove", study_group_quiz_question_path(@group, @quiz, q), method: :delete,
+                    data: { turbo_confirm: "Remove this question?" },
+                    class: "btn btn-sm btn-outline-danger" %>
+            </div>
+          <% end %>
+        </div>
+        <ul class="list-unstyled mb-0">
+          <% q.answer_choices.each do |choice| %>
+            <li class="<%= choice.correct? ? 'text-success fw-semibold' : '' %>">
+              <%= choice.correct? ? "✔" : "○" %> <%= choice.content %>
+            </li>
+          <% end %>
+        </ul>
+      </div>
+    </div>
+  <% end %>
+<% else %>
+  <p class="text-muted">No questions yet. <%= link_to "Add one", new_study_group_quiz_question_path(@group, @quiz) %>.</p>
+<% end %>
+
+<%= link_to "← Back to Group", study_group_path(@group), class: "btn btn-outline-secondary mt-3" %>

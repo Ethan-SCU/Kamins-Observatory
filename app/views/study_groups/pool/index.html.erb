@@ -1,0 +1,43 @@
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h2>Question Pool</h2>
+    <p class="text-muted mb-0"><%= @group.name %></p>
+  </div>
+  <div class="d-flex gap-2">
+    <%= link_to "Add Question", study_group_new_pool_question_path(@group), class: "btn btn-outline-primary" %>
+    <% if @questions.any? %>
+      <%= link_to "Take Pool Quiz", study_group_take_pool_path(@group), class: "btn btn-primary" %>
+    <% end %>
+    <%= link_to "← Back to Group", study_group_path(@group), class: "btn btn-outline-secondary" %>
+  </div>
+</div>
+
+<% if @questions.any? %>
+  <% @questions.each_with_index do |q, i| %>
+    <div class="card mb-3">
+      <div class="card-body">
+        <div class="d-flex justify-content-between">
+          <h6><%= i + 1 %>. <%= q.content %></h6>
+          <% if q.user == current_user || current_user&.admin? %>
+            <%= button_to "Remove", pool_question_study_group_path(@group, q), method: :delete,
+                  data: { turbo_confirm: "Remove this question?" },
+                  class: "btn btn-sm btn-outline-danger" %>
+          <% end %>
+        </div>
+        <small class="text-muted">Contributed by <%= q.user.name %></small>
+        <ul class="list-unstyled mb-0 mt-2">
+          <% q.answer_choices.each do |choice| %>
+            <li class="<%= choice.correct? ? 'text-success fw-semibold' : '' %>">
+              <%= choice.correct? ? "✔" : "○" %> <%= choice.content %>
+            </li>
+          <% end %>
+        </ul>
+      </div>
+    </div>
+  <% end %>
+<% else %>
+  <div class="text-center text-muted py-5">
+    <i class="bi bi-collection" style="font-size:2.5rem;"></i>
+    <p class="mt-2">No questions yet. <%= link_to "Add the first one!", study_group_new_pool_question_path(@group) %></p>
+  </div>
+<% end %>

@@ -1,0 +1,7 @@
+<div class="row justify-content-center">
+  <div class="col-md-7">
+    <h2 class="mb-1">Add Question to "<%= @quiz.title %>"</h2>
+    <p class="text-muted mb-4"><%= link_to @group.name, study_group_path(@group) %></p>
+    <%= render "form", question: @question %>
+  </div>
+</div>

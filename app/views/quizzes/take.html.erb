@@ -1,0 +1,24 @@
+<h2 class="mb-4">Taking: <%= @quiz.title %></h2>
+
+<%= form_with url: submit_study_group_quiz_path(@group, @quiz), method: :post, local: true do |f| %>
+  <% @questions.each_with_index do |q, i| %>
+    <div class="card mb-3">
+      <div class="card-body">
+        <p class="fw-semibold"><%= i + 1 %>. <%= q.content %></p>
+        <% q.answer_choices.each do |choice| %>
+          <div class="form-check">
+            <input class="form-check-input" type="radio"
+                   name="answers[<%= q.id %>]" value="<%= choice.id %>"
+                   id="q<%= q.id %>_c<%= choice.id %>" required>
+            <label class="form-check-label" for="q<%= q.id %>_c<%= choice.id %>">
+              <%= choice.content %>
+            </label>
+          </div>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+
+  <%= f.submit "Submit Quiz", class: "btn btn-primary" %>
+  <%= link_to "Cancel", study_group_path(@group), class: "btn btn-outline-secondary ms-2" %>
+<% end %>

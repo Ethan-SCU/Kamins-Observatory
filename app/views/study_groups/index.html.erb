@@ -1,0 +1,68 @@
+<div class="row align-items-center mb-4">
+  <div class="col">
+    <h2>Study Groups</h2>
+  </div>
+  <% if logged_in? %>
+    <div class="col-auto">
+      <%= link_to "Create Group", new_study_group_path, class: "btn btn-primary" %>
+    </div>
+  <% end %>
+</div>
+
+<%# Search & filter bar %>
+<div class="card mb-4">
+  <div class="card-body">
+    <%= form_with url: study_groups_path, method: :get, local: true, class: "row g-2 align-items-end" do |f| %>
+      <div class="col-md-5">
+        <%= f.label :search, "Search by name", class: "form-label" %>
+        <%= f.text_field :search, value: params[:search], class: "form-control", placeholder: "e.g. Midterm prep" %>
+      </div>
+      <div class="col-md-5">
+        <%= f.label :course_id, "Filter by course", class: "form-label" %>
+        <%= f.select :course_id,
+              options_from_collection_for_select(@courses, :id, :display, params[:course_id]),
+              { include_blank: "All courses" },
+              class: "form-select" %>
+      </div>
+      <div class="col-md-2">
+        <%= f.submit "Search", class: "btn btn-outline-primary w-100" %>
+      </div>
+    <% end %>
+  </div>
+</div>
+
+<% if @groups.any? %>
+  <div class="row row-cols-1 row-cols-md-3 g-4">
+    <% @groups.each do |group| %>
+      <div class="col">
+        <div class="card h-100 shadow-sm">
+          <% if group.image.attached? %>
+            <%= image_tag group.image, class: "card-img-top", style: "height:160px;object-fit:cover;" %>
+          <% else %>
+            <div class="card-img-top bg-secondary d-flex align-items-center justify-content-center" style="height:160px;">
+              <i class="bi bi-people-fill text-white" style="font-size:2.5rem;"></i>
+            </div>
+          <% end %>
+          <div class="card-body">
+            <span class="badge bg-primary mb-1"><%= group.course.code %></span>
+            <h5 class="card-title"><%= group.name %></h5>
+            <p class="card-text text-muted small"><%= truncate(group.description, length: 80) %></p>
+          </div>
+          <div class="card-footer d-flex justify-content-between align-items-center">
+            <small class="text-muted">
+              <i class="bi bi-people"></i>
+              <%= group.memberships.count %>
+              <% if group.capacity.present? %>/ <%= group.capacity %><% end %>
+            </small>
+            <%= link_to "View", study_group_path(group), class: "btn btn-sm btn-outline-primary" %>
+          </div>
+        </div>
+      </div>
+    <% end %>
+  </div>
+<% else %>
+  <div class="text-center text-muted py-5">
+    <i class="bi bi-search" style="font-size:3rem;"></i>
+    <p class="mt-2">No groups found. <%= link_to "Create one!", new_study_group_path if logged_in? %></p>
+  </div>
+<% end %>

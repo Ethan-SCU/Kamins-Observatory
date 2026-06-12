@@ -1,0 +1,43 @@
+<div class="d-flex justify-content-between align-items-start mb-4">
+  <div>
+    <h2><%= @user.name %></h2>
+    <p class="text-muted"><%= @user.email %></p>
+  </div>
+  <% if current_user == @user %>
+    <%= link_to "Edit Profile", edit_user_path(@user), class: "btn btn-outline-secondary" %>
+  <% end %>
+</div>
+
+<div class="row">
+  <div class="col-md-6 mb-4">
+    <h5>Groups I Created</h5>
+    <% if @owned_groups.any? %>
+      <ul class="list-group">
+        <% @owned_groups.each do |group| %>
+          <li class="list-group-item d-flex justify-content-between align-items-center">
+            <%= link_to group.name, study_group_path(group) %>
+            <span class="badge bg-secondary"><%= group.course.code %></span>
+          </li>
+        <% end %>
+      </ul>
+    <% else %>
+      <p class="text-muted">No groups created yet.</p>
+    <% end %>
+  </div>
+
+  <div class="col-md-6 mb-4">
+    <h5>Groups I've Joined</h5>
+    <% if @joined_groups.any? %>
+      <ul class="list-group">
+        <% @joined_groups.each do |group| %>
+          <li class="list-group-item d-flex justify-content-between align-items-center">
+            <%= link_to group.name, study_group_path(group) %>
+            <span class="badge bg-secondary"><%= group.course.code %></span>
+          </li>
+        <% end %>
+      </ul>
+    <% else %>
+      <p class="text-muted">Haven't joined any groups yet.</p>
+    <% end %>
+  </div>
+</div>

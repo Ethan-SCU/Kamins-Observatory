@@ -1,28 +1,61 @@
 <!DOCTYPE html>
 <html>
   <head>
-    <title><%= content_for(:title) || "Study Group Finder" %></title>
+    <title><%= content_for(:title) || "SCU Study Group Finder" %></title>
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="application-name" content="Study Group Finder">
-    <meta name="mobile-web-app-capable" content="yes">
     <%= csrf_meta_tags %>
     <%= csp_meta_tag %>
 
-    <%= yield :head %>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
 
-    <%# Enable PWA manifest for installable apps (make sure to enable in config/routes.rb too!) %>
-    <%#= tag.link rel: "manifest", href: pwa_manifest_path(format: :json) %>
-
-    <link rel="icon" href="/icon.png" type="image/png">
-    <link rel="icon" href="/icon.svg" type="image/svg+xml">
-    <link rel="apple-touch-icon" href="/icon.png">
-
-    <%# Includes all stylesheet files in app/assets/stylesheets %>
     <%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>
+    <%= javascript_importmap_tags %>
   </head>
 
-  <body>
-    <%= yield %>
+  <body class="bg-light">
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+      <div class="container">
+        <%= link_to "SCU Study Groups", root_path, class: "navbar-brand fw-bold" %>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navMenu">
+          <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navMenu">
+          <ul class="navbar-nav me-auto">
+            <li class="nav-item"><%= link_to "Browse Groups", study_groups_path, class: "nav-link" %></li>
+            <li class="nav-item"><%= link_to "Courses", courses_path, class: "nav-link" %></li>
+            <% if logged_in? %>
+              <li class="nav-item"><%= link_to "New Group", new_study_group_path, class: "nav-link" %></li>
+            <% end %>
+          </ul>
+          <ul class="navbar-nav ms-auto">
+            <% if logged_in? %>
+              <li class="nav-item"><%= link_to current_user.name, user_path(current_user), class: "nav-link" %></li>
+              <li class="nav-item">
+                <%= button_to "Log Out", logout_path, method: :delete, class: "btn btn-outline-light btn-sm my-2 my-lg-0 ms-2" %>
+              </li>
+            <% else %>
+              <li class="nav-item"><%= link_to "Log In", login_path, class: "nav-link" %></li>
+              <li class="nav-item"><%= link_to "Sign Up", signup_path, class: "btn btn-primary btn-sm my-2 my-lg-0 ms-2" %></li>
+            <% end %>
+          </ul>
+        </div>
+      </div>
+    </nav>
+
+    <div class="container my-4">
+      <% flash.each do |type, message| %>
+        <% bs_class = type.to_s == "alert" ? "danger" : "success" %>
+        <div class="alert alert-<%= bs_class %> alert-dismissible fade show" role="alert">
+          <%= message %>
+          <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+      <% end %>
+
+      <%= yield %>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   </body>
 </html>

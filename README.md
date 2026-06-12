@@ -71,6 +71,12 @@ Then open http://localhost:3000.
 
 ---
 
+## Deployment
+
+Live application: http://3.144.136.53:3000
+
+---
+
 ## Screenshots
 
 **Home Page**
